@@ -5515,322 +5515,360 @@ xpcall(function()
 end, function(err)
     warn("[DEVIL V18 ULTIMATE] " .. tostring(err))
 end)
-
 -- ==========================================================
--- DEVIL HUB V19 • DESKTOP APP REDESIGN
--- Visual-only shell refresh: keeps the existing feature callbacks.
+-- DEVIL HUB V20 | COMPLETE DESKTOP INTERFACE REBUILD
+-- UI layer only: existing feature callbacks and logic are retained.
 -- ==========================================================
 xpcall(function()
-    local V19 = {
-        Base = Color3.fromRGB(8, 11, 17),
-        Panel = Color3.fromRGB(15, 20, 29),
-        Panel2 = Color3.fromRGB(20, 27, 38),
-        Text = Color3.fromRGB(239, 244, 252),
-        Muted = Color3.fromRGB(139, 151, 170),
-        Accent = CurrentAccent or Color3.fromRGB(65, 190, 210),
-        Border = Color3.fromRGB(39, 49, 64),
+    local C = {
+        Base = Color3.fromRGB(12, 15, 21),
+        Panel = Color3.fromRGB(17, 21, 29),
+        Panel2 = Color3.fromRGB(22, 27, 36),
+        Card = Color3.fromRGB(20, 25, 34),
+        CardHover = Color3.fromRGB(27, 34, 45),
+        Line = Color3.fromRGB(42, 50, 63),
+        Text = Color3.fromRGB(238, 242, 248),
+        Muted = Color3.fromRGB(139, 150, 166),
+        Blue = Color3.fromRGB(83, 160, 255),
+        Green = Color3.fromRGB(75, 205, 145),
+        Red = Color3.fromRGB(235, 92, 105),
     }
-
-    local function round(obj, radius)
-        if not obj then return end
-        local c = obj:FindFirstChild("V19_Corner")
-        if not c then c = Instance.new("UICorner"); c.Name = "V19_Corner"; c.Parent = obj end
-        c.CornerRadius = UDim.new(0, radius or 10)
+    local function corner(obj, radius)
+        local x = obj:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
+        x.CornerRadius = UDim.new(0, radius)
+        x.Parent = obj
+    end
+    local function stroke(obj, color, alpha, thickness)
+        local x = obj:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke")
+        x.Color = color
+        x.Transparency = alpha or 0
+        x.Thickness = thickness or 1
+        x.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+        x.Parent = obj
+    end
+    local function tween(obj, props, duration)
+        if obj and obj.Parent then
+            pcall(function()
+                TweenService:Create(obj, TweenInfo.new(duration or 0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), props):Play()
+            end)
+        end
     end
 
-    local function stroke(obj, color, transparency, thickness)
-        if not obj then return end
-        local s = obj:FindFirstChild("V19_Stroke")
-        if not s then s = Instance.new("UIStroke"); s.Name = "V19_Stroke"; s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; s.Parent = obj end
-        s.Color = color or V19.Border
-        s.Transparency = transparency == nil and 0.25 or transparency
-        s.Thickness = thickness or 1
-    end
-
-    local function label(parent, name, value, position, size, fontSize, color)
-        local t = Instance.new("TextLabel")
-        t.Name = name
-        t.BackgroundTransparency = 1
-        t.Position = position
-        t.Size = size
-        t.Font = Enum.Font.GothamBold
-        t.Text = value
-        t.TextSize = fontSize or 12
-        t.TextColor3 = color or V19.Text
-        t.TextXAlignment = Enum.TextXAlignment.Left
-        t.TextYAlignment = Enum.TextYAlignment.Center
-        t.Parent = parent
-        return t
-    end
-
-    -- Main window: desktop proportions and a clean, solid app surface.
-    MainFrame.Size = UDim2.fromOffset(1100, 700)
-    MainFrame.Position = UDim2.new(0.5, -550, 0.5, -350)
-    MainFrame.BackgroundColor3 = V19.Base
+    -- Window shell
+    MainFrame.Size = UDim2.fromOffset(1080, 700)
+    MainFrame.Position = UDim2.new(0.5, -540, 0.5, -350)
+    MainFrame.BackgroundColor3 = C.Base
     MainFrame.BackgroundTransparency = 0
+    MainFrame.BorderSizePixel = 0
     MainFrame.ClipsDescendants = true
     MainFrame.Active = true
     MainFrame.Draggable = true
-    round(MainFrame, 16)
-    stroke(MainFrame, V19.Accent, 0.12, 1.5)
-
+    corner(MainFrame, 16)
+    stroke(MainFrame, C.Line, 0.08, 1)
     if MainBackgroundImage then MainBackgroundImage.Visible = false end
     if MainOverlay then MainOverlay.Visible = false end
-    if MainBacking then MainBacking.BackgroundColor3 = V19.Base; MainBacking.BackgroundTransparency = 0 end
-    if Main3DGradient then Main3DGradient.Transparency = NumberSequence.new(1) end
+    if MainBacking then MainBacking.BackgroundColor3 = C.Base; MainBacking.BackgroundTransparency = 0; MainBacking.ZIndex = 0 end
+    if Main3DGradient then Main3DGradient.Enabled = false end
     if MainTopGlow then MainTopGlow.Visible = false end
 
-    -- Header becomes a compact application title bar.
+    -- Remove decorative imagery and legacy emoji decorations.
+    for _, obj in ipairs(MainFrame:GetDescendants()) do
+        if obj:IsA("ImageLabel") or obj:IsA("ImageButton") then
+            obj.Visible = false
+        elseif obj:IsA("UIGradient") then
+            obj.Enabled = false
+        end
+    end
+
+    -- Header: restrained product-style title and search.
     Header.Position = UDim2.fromOffset(0, 0)
-    Header.Size = UDim2.new(1, 0, 0, 62)
-    Header.BackgroundColor3 = V19.Panel
+    Header.Size = UDim2.new(1, 0, 0, 76)
+    Header.BackgroundColor3 = C.Panel
     Header.BackgroundTransparency = 0
-    round(Header, 0)
-    if Title then
-        Title.Position = UDim2.fromOffset(22, 0)
-        Title.Size = UDim2.fromOffset(230, 62)
-        Title.Text = "DEVIL HUB"
-        Title.TextSize = 18
-        Title.Font = Enum.Font.GothamBlack
-        Title.TextColor3 = V19.Text
-    end
+    Header.ZIndex = 5
+    Title.Position = UDim2.fromOffset(28, 12)
+    Title.Size = UDim2.fromOffset(260, 26)
+    Title.Text = "DEVIL  /  CONTROL CENTER"
+    Title.TextColor3 = C.Text
+    Title.TextSize = 17
+    Title.Font = Enum.Font.GothamBold
+    Title.ZIndex = 7
     if StatusPill then
-        StatusPill.Position = UDim2.fromOffset(250, 20)
-        StatusPill.Size = UDim2.fromOffset(78, 23)
-        StatusPill.Text = "● ACTIVE"
+        StatusPill.Position = UDim2.fromOffset(29, 43)
+        StatusPill.Size = UDim2.fromOffset(88, 19)
+        StatusPill.Text = "SYSTEM ONLINE"
+        StatusPill.TextSize = 8
+        StatusPill.BackgroundColor3 = Color3.fromRGB(18, 43, 37)
+        StatusPill.TextColor3 = C.Green
+        StatusPill.ZIndex = 7
     end
-    if SearchBox then
-        SearchBox.Position = UDim2.new(1, -360, 0, 15)
-        SearchBox.Size = UDim2.fromOffset(235, 34)
-        SearchBox.BackgroundColor3 = V19.Panel2
-        SearchBox.TextColor3 = V19.Text
-        SearchBox.PlaceholderText = "Search features..."
-        round(SearchBox, 9)
-        stroke(SearchBox, V19.Border, 0.2, 1)
-    end
+    SearchBox.Position = UDim2.new(1, -330, 0, 21)
+    SearchBox.Size = UDim2.fromOffset(238, 36)
+    SearchBox.BackgroundColor3 = C.Panel2
+    SearchBox.PlaceholderText = "Search features..."
+    SearchBox.Text = ""
+    SearchBox.TextColor3 = C.Text
+    SearchBox.PlaceholderColor3 = C.Muted
+    SearchBox.TextSize = 11
+    SearchBox.Font = Enum.Font.Gotham
+    SearchBox.ZIndex = 7
+    corner(SearchBox, 9)
+    stroke(SearchBox, C.Line, 0.2, 1)
     if NotificationBell then
-        NotificationBell.Position = UDim2.new(1, -112, 0, 15)
-        NotificationBell.Size = UDim2.fromOffset(36, 34)
-        NotificationBell.BackgroundColor3 = V19.Panel2
-        round(NotificationBell, 9)
+        NotificationBell.Visible = false
     end
-    if CloseBtn then
-        CloseBtn.Position = UDim2.new(1, -62, 0, 15)
-        CloseBtn.Size = UDim2.fromOffset(36, 34)
-        CloseBtn.Text = "×"
-        CloseBtn.TextSize = 18
-        CloseBtn.BackgroundColor3 = Color3.fromRGB(49, 28, 35)
-        round(CloseBtn, 9)
-    end
-    if HeaderLine then HeaderLine.Visible = false end
-
-    -- Sidebar: all available sections, scrollable like a real desktop app.
-    local bar = MainFrame:FindFirstChild("DEVIL_TabBar")
-    if bar then
-        bar.Position = UDim2.fromOffset(14, 76)
-        bar.Size = UDim2.new(0, 180, 1, -158)
-        bar.BackgroundColor3 = V19.Panel
-        bar.BackgroundTransparency = 0
-        bar.BorderSizePixel = 0
-        bar.ScrollBarThickness = 2
-        bar.ScrollBarImageColor3 = V19.Accent
-        bar.ScrollingDirection = Enum.ScrollingDirection.Y
-        bar.AutomaticCanvasSize = Enum.AutomaticSize.Y
-        round(bar, 13)
-        stroke(bar, V19.Border, 0.18, 1)
-        local padding = bar:FindFirstChildOfClass("UIPadding")
-        if not padding then padding = Instance.new("UIPadding"); padding.Parent = bar end
-        padding.PaddingTop = UDim.new(0, 48)
-        padding.PaddingBottom = UDim.new(0, 10)
-        padding.PaddingLeft = UDim.new(0, 7)
-        padding.PaddingRight = UDim.new(0, 7)
+    CloseBtn.Position = UDim2.new(1, -62, 0, 21)
+    CloseBtn.Size = UDim2.fromOffset(36, 36)
+    CloseBtn.Text = "×"
+    CloseBtn.TextSize = 20
+    CloseBtn.TextColor3 = C.Muted
+    CloseBtn.BackgroundColor3 = C.Panel2
+    CloseBtn.ZIndex = 7
+    corner(CloseBtn, 9)
+    stroke(CloseBtn, C.Line, 0.2, 1)
+    if HeaderLine then
+        HeaderLine.Position = UDim2.new(0, 0, 0, 75)
+        HeaderLine.Size = UDim2.new(1, 0, 0, 1)
+        HeaderLine.BackgroundColor3 = C.Line
+        HeaderLine.BackgroundTransparency = 0
     end
 
-    if SidebarList then
-        SidebarList.Parent = bar or SidebarList.Parent
-        SidebarList.FillDirection = Enum.FillDirection.Vertical
-        SidebarList.HorizontalAlignment = Enum.HorizontalAlignment.Center
-        SidebarList.VerticalAlignment = Enum.VerticalAlignment.Top
-        SidebarList.SortOrder = Enum.SortOrder.LayoutOrder
-        SidebarList.Padding = UDim.new(0, 6)
+    -- Navigation rail
+    Sidebar.Position = UDim2.fromOffset(0, 76)
+    Sidebar.Size = UDim2.new(0, 218, 1, -76)
+    Sidebar.BackgroundColor3 = C.Panel
+    Sidebar.BackgroundTransparency = 0
+    Sidebar.BorderSizePixel = 0
+    Sidebar.ClipsDescendants = true
+    local sideCorner = Sidebar:FindFirstChildOfClass("UICorner")
+    if sideCorner then sideCorner:Destroy() end
+    local sideLine = Sidebar:FindFirstChild("V20_SideLine") or Instance.new("Frame")
+    sideLine.Name = "V20_SideLine"
+    sideLine.AnchorPoint = Vector2.new(1, 0)
+    sideLine.Position = UDim2.new(1, 0, 0, 0)
+    sideLine.Size = UDim2.new(0, 1, 1, 0)
+    sideLine.BackgroundColor3 = C.Line
+    sideLine.BorderSizePixel = 0
+    sideLine.Parent = Sidebar
+
+    local navCaption = Sidebar:FindFirstChild("V20_NavCaption") or Instance.new("TextLabel")
+    navCaption.Name = "V20_NavCaption"
+    navCaption.Position = UDim2.fromOffset(22, 22)
+    navCaption.Size = UDim2.new(1, -38, 0, 18)
+    navCaption.BackgroundTransparency = 1
+    navCaption.Text = "WORKSPACE"
+    navCaption.TextColor3 = C.Muted
+    navCaption.TextSize = 9
+    navCaption.Font = Enum.Font.GothamBold
+    navCaption.TextXAlignment = Enum.TextXAlignment.Left
+    navCaption.Parent = Sidebar
+
+    local navScroll = MainFrame:FindFirstChild("V20_Navigation") or Instance.new("ScrollingFrame")
+    navScroll.Name = "V20_Navigation"
+    navScroll.Position = UDim2.fromOffset(12, 52)
+    navScroll.Size = UDim2.new(1, -24, 1, -142)
+    navScroll.BackgroundTransparency = 1
+    navScroll.BorderSizePixel = 0
+    navScroll.ScrollBarThickness = 2
+    navScroll.ScrollBarImageColor3 = C.Blue
+    navScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    navScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+    navScroll.Parent = Sidebar
+    SidebarList.Parent = navScroll
+    SidebarList.FillDirection = Enum.FillDirection.Vertical
+    SidebarList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    SidebarList.VerticalAlignment = Enum.VerticalAlignment.Top
+    SidebarList.Padding = UDim.new(0, 6)
+    SidebarList.SortOrder = Enum.SortOrder.LayoutOrder
+
+    local tabNames = {
+        "الرئيسية", "المفضلة", "السكربتات", "التعديلات", "الثيمات", "الخلفيات", "الإعدادات",
+        "AVATAR 3D", "PLAYER", "VISUALS", "SERVER", "INFO", "DEVIL+", "TELEPORT", "ESP", "SETTINGS"
+    }
+    for i, tab in ipairs(Tabs) do
+        tab.Parent = navScroll
+        tab.LayoutOrder = i
+        tab.Size = UDim2.new(1, -2, 0, 42)
+        tab.BackgroundColor3 = C.Panel
+        tab.BackgroundTransparency = 0
+        tab.BorderSizePixel = 0
+        tab.Text = tabNames[i] or ("SECTION " .. tostring(i))
+        tab.TextColor3 = C.Muted
+        tab.TextSize = 11
+        tab.Font = Enum.Font.GothamSemibold
+        tab.TextXAlignment = Enum.TextXAlignment.Left
+        tab.TextYAlignment = Enum.TextYAlignment.Center
+        tab.AutoButtonColor = false
+        tab.ZIndex = 4
+        corner(tab, 8)
+        stroke(tab, C.Line, 1, 1)
+        local glow = tab:FindFirstChild("DEVIL_TabGlow")
+        if glow then glow.Visible = false end
+        local depth = tab:FindFirstChild("DEVIL_TabDepth")
+        if depth then depth.Visible = false end
+        tab.MouseEnter:Connect(function()
+            if not tab:GetAttribute("DEVIL_Active") then tween(tab, {BackgroundColor3 = C.CardHover, TextColor3 = C.Text}, 0.12) end
+        end)
+        tab.MouseLeave:Connect(function()
+            if not tab:GetAttribute("DEVIL_Active") then tween(tab, {BackgroundColor3 = C.Panel, TextColor3 = C.Muted}, 0.12) end
+        end)
     end
 
-    local sidebarBrand = MainFrame:FindFirstChild("V19_SidebarBrand")
-    if not sidebarBrand then
-        sidebarBrand = Instance.new("Frame")
-        sidebarBrand.Name = "V19_SidebarBrand"
-        sidebarBrand.BackgroundTransparency = 1
-        sidebarBrand.Position = UDim2.fromOffset(25, 86)
-        sidebarBrand.Size = UDim2.fromOffset(158, 42)
-        sidebarBrand.ZIndex = 5
-        sidebarBrand.Parent = MainFrame
-        label(sidebarBrand, "BrandMark", "D", UDim2.fromOffset(0, 1), UDim2.fromOffset(34, 34), 20, V19.Accent)
-        label(sidebarBrand, "BrandName", "DEVIL HUB", UDim2.fromOffset(39, 1), UDim2.fromOffset(112, 20), 12, V19.Text)
-        local sub = label(sidebarBrand, "BrandSub", "CONTROL CENTER", UDim2.fromOffset(40, 20), UDim2.fromOffset(112, 14), 8, V19.Muted)
-        sub.Font = Enum.Font.GothamMedium
-    end
-
-    -- Reveal every tab (the previous skin hid several sections) and normalize its style.
-    for index, tab in ipairs(Tabs or {}) do
-        if tab and tab.Parent then
-            tab.Visible = true
-            tab.LayoutOrder = index
-            tab.Size = UDim2.new(1, -2, 0, 37)
-            tab.BackgroundColor3 = V19.Panel2
-            tab.BackgroundTransparency = tab:GetAttribute("DEVIL_Active") and 0.02 or 0.35
-            tab.TextColor3 = tab:GetAttribute("DEVIL_Active") and V19.Text or V19.Muted
-            tab.TextSize = 11
-            tab.Font = Enum.Font.GothamSemibold
-            tab.TextXAlignment = Enum.TextXAlignment.Left
-            tab.AutoButtonColor = false
-            round(tab, 8)
-            stroke(tab, tab:GetAttribute("DEVIL_Active") and V19.Accent or V19.Border, tab:GetAttribute("DEVIL_Active") and 0.1 or 0.7, 1)
-            local pad = tab:FindFirstChildOfClass("UIPadding")
-            if not pad then pad = Instance.new("UIPadding"); pad.Parent = tab end
-            pad.PaddingLeft = UDim.new(0, 12)
-            pad.PaddingRight = UDim.new(0, 5)
-        end
-    end
-
-    -- Sidebar profile card.
+    -- Sidebar footer profile: text only, no avatar image.
     if ProfileFrame then
-        ProfileFrame.Parent = MainFrame
-        ProfileFrame.Position = UDim2.new(0, 22, 1, -70)
-        ProfileFrame.Size = UDim2.fromOffset(164, 52)
-        ProfileFrame.BackgroundColor3 = V19.Panel2
+        ProfileFrame.Visible = true
+        ProfileFrame.Position = UDim2.new(0, 14, 1, -76)
+        ProfileFrame.Size = UDim2.new(1, -28, 0, 58)
+        ProfileFrame.BackgroundColor3 = C.Panel2
         ProfileFrame.BackgroundTransparency = 0
-        round(ProfileFrame, 10)
-        stroke(ProfileFrame, V19.Border, 0.2, 1)
-        if AvatarImg then AvatarImg.Position = UDim2.fromOffset(6, 5); AvatarImg.Size = UDim2.fromOffset(42, 42) end
-        if PlayerName then PlayerName.Position = UDim2.fromOffset(56, 8); PlayerName.Size = UDim2.fromOffset(100, 17); PlayerName.TextSize = 10 end
-        if UserHandle then UserHandle.Position = UDim2.fromOffset(56, 26); UserHandle.Size = UDim2.fromOffset(100, 14); UserHandle.TextSize = 8 end
+        corner(ProfileFrame, 10)
+        stroke(ProfileFrame, C.Line, 0.15, 1)
+        if ProfileGradient then ProfileGradient.Enabled = false end
+        if AvatarImg then AvatarImg.Visible = false end
+        if PlayerName then
+            PlayerName.Position = UDim2.fromOffset(14, 9)
+            PlayerName.Size = UDim2.new(1, -24, 0, 20)
+            PlayerName.TextXAlignment = Enum.TextXAlignment.Left
+            PlayerName.TextColor3 = C.Text
+            PlayerName.TextSize = 11
+        end
+        if UserHandle then
+            UserHandle.Position = UDim2.fromOffset(14, 30)
+            UserHandle.Size = UDim2.new(1, -24, 0, 16)
+            UserHandle.TextXAlignment = Enum.TextXAlignment.Left
+            UserHandle.TextColor3 = C.Muted
+            UserHandle.TextSize = 9
+        end
     end
 
-    -- Main workspace is separated from the navigation rail.
-    PageContainer.Position = UDim2.fromOffset(210, 76)
-    PageContainer.Size = UDim2.new(1, -224, 1, -92)
+    -- Main content workspace
+    PageContainer.Position = UDim2.fromOffset(242, 100)
+    PageContainer.Size = UDim2.new(1, -266, 1, -124)
     PageContainer.BackgroundTransparency = 1
-    PageContainer.ClipsDescendants = true
-    for _, page in ipairs(Pages or {}) do
-        if page and page.Parent then
-            page.Position = UDim2.fromScale(0, 0)
-            page.Size = UDim2.fromScale(1, 1)
-            page.BackgroundTransparency = 1
-            page.ScrollBarThickness = 3
-            page.ScrollBarImageColor3 = V19.Accent
-            page.AutomaticCanvasSize = Enum.AutomaticSize.Y
-        end
+    for _, page in ipairs(Pages) do
+        page.Position = UDim2.fromOffset(0, 0)
+        page.Size = UDim2.new(1, 0, 1, 0)
+        page.BackgroundTransparency = 1
+        page.ScrollBarThickness = 3
+        page.ScrollBarImageColor3 = C.Blue
+        page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+        page.CanvasSize = UDim2.new(0, 0, 0, 0)
+        page.ClipsDescendants = true
     end
 
-    -- App-style section heading on each page, without changing its contents/actions.
-    for _, page in ipairs(Pages or {}) do
-        if page and page.Parent and not page:FindFirstChild("V19_PageCaption") then
-            local caption = label(page, "V19_PageCaption", "WORKSPACE  /  " .. string.upper(page.Name:gsub("Page", "")), UDim2.fromOffset(4, 0), UDim2.new(1, -12, 0, 25), 9, V19.Muted)
-            caption.LayoutOrder = -1000
-        end
-    end
-
-    -- Restyle existing feature cards while preserving their original callbacks.
-    for _, item in ipairs(AllCards or {}) do
+    -- Cards become clean software rows; preserve the original action callbacks.
+    for _, item in ipairs(AllCards) do
         local card = item.Card
         if card and card.Parent then
-            card.Size = UDim2.new(1, -8, 0, 72)
-            card.BackgroundColor3 = V19.Panel
+            card.Size = UDim2.new(1, -8, 0, 78)
+            card.BackgroundColor3 = C.Card
             card.BackgroundTransparency = 0
             card.BorderSizePixel = 0
-            round(card, 11)
-            stroke(card, V19.Border, 0.16, 1)
-            local gradient = card:FindFirstChildOfClass("UIGradient")
-            if gradient then gradient.Transparency = NumberSequence.new(1) end
-            local title = card:FindFirstChildWhichIsA("TextLabel")
-            local action = card:FindFirstChild("ActionBtn")
-            local desc
-            local star = card:FindFirstChild("StarBtn")
+            corner(card, 10)
+            stroke(card, C.Line, 0.18, 1)
+            local grad = card:FindFirstChildOfClass("UIGradient")
+            if grad then grad.Enabled = false end
+            local labels = {}
+            local action
+            local star
             for _, child in ipairs(card:GetChildren()) do
-                if child:IsA("TextLabel") and child ~= title then desc = child end
+                if child:IsA("TextLabel") then table.insert(labels, child) end
+                if child:IsA("TextButton") then
+                    if child.Text == "★" then star = child else action = child end
+                end
             end
-            if title then
-                title.Position = UDim2.fromOffset(42, 13)
-                title.Size = UDim2.new(1, -170, 0, 20)
-                title.TextColor3 = V19.Text
-                title.TextSize = 12
-                title.Font = Enum.Font.GothamBold
+            if star then
+                star.Position = UDim2.new(1, -42, 0, 10)
+                star.Size = UDim2.fromOffset(28, 26)
+                star.TextColor3 = C.Muted
+                star.TextSize = 14
+                star.ZIndex = 5
             end
-            if desc then
-                desc.Position = UDim2.fromOffset(42, 36)
-                desc.Size = UDim2.new(1, -170, 0, 18)
-                desc.TextColor3 = V19.Muted
-                desc.TextSize = 9
+            for _, label in ipairs(labels) do
+                label.TextXAlignment = Enum.TextXAlignment.Left
+                label.Position = UDim2.new(0, 18, 0, label.TextSize >= 12 and 13 or 39)
+                label.Size = UDim2.new(1, -190, 0, label.TextSize >= 12 and 22 or 20)
+                label.TextColor3 = label.TextSize >= 12 and C.Text or C.Muted
+                label.TextSize = label.TextSize >= 12 and 12 or 10
+                label.Font = label.TextSize >= 12 and Enum.Font.GothamSemibold or Enum.Font.Gotham
+                label.TextTruncate = Enum.TextTruncate.AtEnd
+                label.ZIndex = 4
             end
-            if star then star.Position = UDim2.fromOffset(10, 24); star.Size = UDim2.fromOffset(24, 24) end
             if action then
-                action.Position = UDim2.new(1, -98, 0.5, -16)
-                action.Size = UDim2.fromOffset(84, 32)
-                action.BackgroundColor3 = V19.Accent
-                action.TextColor3 = V19.Base
+                action.AnchorPoint = Vector2.new(1, 0.5)
+                action.Position = UDim2.new(1, -16, 0.5, 0)
+                action.Size = UDim2.fromOffset(104, 34)
+                action.BackgroundColor3 = C.Panel2
+                action.BackgroundTransparency = 0
+                action.TextColor3 = C.Blue
                 action.TextSize = 10
                 action.Font = Enum.Font.GothamBold
-                round(action, 8)
+                action.AutoButtonColor = false
+                corner(action, 8)
+                stroke(action, C.Blue, 0.55, 1)
+                action.MouseEnter:Connect(function() tween(action, {BackgroundColor3 = Color3.fromRGB(30, 48, 70)}, 0.12) end)
+                action.MouseLeave:Connect(function() tween(action, {BackgroundColor3 = C.Panel2}, 0.12) end)
             end
-            if not card:FindFirstChild("V19_AccentLine") then
-                local line = Instance.new("Frame")
-                line.Name = "V19_AccentLine"
-                line.BorderSizePixel = 0
-                line.BackgroundColor3 = V19.Accent
-                line.Size = UDim2.fromOffset(3, 34)
-                line.Position = UDim2.fromOffset(0, 19)
-                line.Parent = card
-                round(line, 2)
-            end
+            card.MouseEnter:Connect(function() tween(card, {BackgroundColor3 = C.CardHover}, 0.12) end)
+            card.MouseLeave:Connect(function() tween(card, {BackgroundColor3 = C.Card}, 0.12) end)
         end
     end
 
-    -- Hero dashboard refinement.
+    -- Remove old dashboard artwork and make the landing area a clean text panel.
     if HomeHero then
-        HomeHero.BackgroundColor3 = V19.Panel
+        HomeHero.BackgroundColor3 = C.Panel2
         HomeHero.BackgroundTransparency = 0
-        round(HomeHero, 14)
-        stroke(HomeHero, V19.Border, 0.1, 1)
         local g = HomeHero:FindFirstChildOfClass("UIGradient")
-        if g then g.Transparency = NumberSequence.new(1) end
-    end
-
-    -- Floating launcher and smooth open/close use the new desktop dimensions.
-    ToggleBtn.Size = UDim2.fromOffset(48, 48)
-    ToggleBtn.BackgroundColor3 = V19.Panel
-    ToggleBtn.Text = "D"
-    ToggleBtn.TextSize = 20
-    round(ToggleBtn, 14)
-    stroke(ToggleBtn, V19.Accent, 0.12, 1.5)
-
-    ToggleMainFrame = function(visible)
-        PlayClick()
-        if visible then
-            MainFrame.Visible = true
-            MainFrame.Size = UDim2.fromOffset(0, 0)
-            MainFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
-            TweenService:Create(MainFrame, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-                Size = UDim2.fromOffset(1100, 700),
-                Position = UDim2.new(0.5, -550, 0.5, -350)
-            }):Play()
-        else
-            local tween = TweenService:Create(MainFrame, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-                Size = UDim2.fromOffset(0, 0),
-                Position = UDim2.new(0.5, 0, 0.5, 0)
-            })
-            tween:Play()
-            tween.Completed:Connect(function() if MainFrame then MainFrame.Visible = false end end)
+        if g then g.Enabled = false end
+        corner(HomeHero, 12)
+        stroke(HomeHero, C.Line, 0.15, 1)
+        for _, child in ipairs(HomeHero:GetDescendants()) do
+            if child:IsA("ImageLabel") or child:IsA("ImageButton") then child.Visible = false end
+            if child:IsA("TextLabel") then
+                child.TextColor3 = C.Text
+                child.Font = Enum.Font.GothamSemibold
+            end
         end
     end
 
-    local camera = workspace.CurrentCamera
-    if camera then
-        local viewport = camera.ViewportSize
-        MainScale.Scale = math.clamp(math.min(viewport.X / 1220, viewport.Y / 790), 0.58, 1)
+    -- Clean page title and text defaults for all controls created by legacy modules.
+    for _, obj in ipairs(MainFrame:GetDescendants()) do
+        if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
+            if obj.TextSize > 0 then obj.TextSize = math.clamp(obj.TextSize, 9, 14) end
+            if obj:IsA("TextBox") then
+                obj.BackgroundColor3 = C.Panel2
+                obj.TextColor3 = C.Text
+                obj.PlaceholderColor3 = C.Muted
+                corner(obj, 8)
+                stroke(obj, C.Line, 0.2, 1)
+            end
+        end
     end
 
-    print("[DEVIL HUB V19] Desktop app interface loaded")
-    if Notify then Notify("DEVIL HUB • Desktop UI جاهز", V19.Accent) end
+    -- Re-assert active tab and initial page after all legacy UI packs.
+    for _, tab in ipairs(Tabs) do
+        local active = tab == TabHome
+        tab:SetAttribute("DEVIL_Active", active)
+        if active then
+            tab.BackgroundColor3 = Color3.fromRGB(29, 43, 61)
+            tab.TextColor3 = C.Text
+            local s = tab:FindFirstChildOfClass("UIStroke")
+            if s then s.Color = C.Blue; s.Transparency = 0.15 end
+        else
+            tab.BackgroundColor3 = C.Panel
+            tab.TextColor3 = C.Muted
+        end
+    end
+    for _, page in ipairs(Pages) do page.Visible = page == HomePage end
+    if MainScale then
+        local camera = workspace.CurrentCamera
+        if camera then
+            MainScale.Scale = math.clamp(math.min(camera.ViewportSize.X / 1240, camera.ViewportSize.Y / 820), 0.62, 1)
+        end
+    end
+
+    print("[DEVIL HUB V20] Desktop interface rebuilt")
+    if Notify then Notify("DEVIL HUB interface updated", C.Blue) end
 end, function(err)
-    warn("[DEVIL HUB V19 DESKTOP UI] " .. tostring(err))
+    warn("[DEVIL HUB V20 UI] " .. tostring(err))
 end)
